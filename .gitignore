@@ -1,0 +1,100 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+.ENV
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+mediassist.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Model files (uncomment if models are too large for GitHub)
+# models/*.pkl
+# models/*.pth
+# models/*.pt
+
+# Uploaded files (user-generated content)
+app/static/uploads/prescriptions/*.jpg
+app/static/uploads/prescriptions/*.jpeg
+app/static/uploads/prescriptions/*.png
+app/static/uploads/prescriptions/*.pdf
+
+# Keep directory structure but ignore content
+!app/static/uploads/prescriptions/.gitkeep
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Monitoring
+monitoring/*.log
+
+# Voice data (training data - can be large)
+voice_data/**/*.mp3
+voice_data/**/*.wav
+voice_data/**/*.m4a
+
+# Keep directory structure
+!voice_data/.gitkeep
+!voice_data/distress/.gitkeep
+!voice_data/normal/.gitkeep
+

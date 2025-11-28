@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediAssist - Prescription Upload</title>
+    <link rel="stylesheet" href="/styles.css?v=3">
+    <style>
+        .upload-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #2c5aa0;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            background: #e2e8f0;
+            border-color: #1e40af;
+        }
+        
+        .upload-area.dragover {
+            background: #dbeafe;
+            border-color: #3b82f6;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #2c5aa0;
+            margin-bottom: 16px;
+        }
+        
+        .upload-text {
+            font-size: 18px;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+        
+        .upload-subtext {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .prescription-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #2c5aa0;
+        }
+        
+        .prescription-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .prescription-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1f2937;
+        }
+        
+        .prescription-date {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        .confidence-badge {
+            background: #10b981;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .confidence-badge.medium {
+            background: #f59e0b;
+        }
+        
+        .confidence-badge.low {
+            background: #ef4444;
+        }
+        
+        .medication-list {
+            margin: 16px 0;
+        }
+        
+        .medication-item {
+            background: #f3f4f6;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 3px solid #2c5aa0;
+        }
+        
+        .medication-name {
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .medication-details {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        .extracted-text {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+            font-family: monospace;
+            font-size: 14px;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2c5aa0;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 16px 0;
+            border: 1px solid #fecaca;
+        }
+        
+        .success-message {
+            background: #f0fdf4;
+            color: #16a34a;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 16px 0;
+            border: 1px solid #bbf7d0;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c5aa0;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            color: #6b7280;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💊 MediAssist - Prescription Upload</h1>
+        
+        <div class="card">
+            <div class="row">
+                <input id="userId" placeholder="User ID" value="alice" />
+            </div>
+        </div>
+        
+        <!-- Upload Area -->
+        <div class="upload-container">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Upload Prescription Image</div>
+                <div class="upload-subtext">Drag and drop your prescription image here or click to select</div>
+                <input type="file" id="fileInput" class="file-input" accept="image/*" />
+            </div>
+            <div class="row actions">
+                <button onclick="scrollToManual()">➕ Add Manually</button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div>Processing prescription...</div>
+            </div>
+            
+            <div id="messages"></div>
+        </div>
+
+        <!-- Manual Entry Form -->
+        <div class="card" id="manualEntry">
+            <h3>Manual Prescription Entry</h3>
+            <div class="row">
+                <input id="disease" placeholder="Disease/Condition (optional)" />
+            </div>
+            <div class="row">
+                <input id="doctorName" placeholder="Doctor's Name (optional)" />
+            </div>
+            <div class="row">
+                <input id="medicine" placeholder="Medicine Name" />
+            </div>
+            <div class="row">
+                <input id="dosage" placeholder="Dosage (e.g., 500 mg)" />
+            </div>
+            <div class="row">
+                <select id="schedule">
+                    <option value="daily">Daily</option>
+                    <option value="twice_daily">Twice Daily</option>
+                    <option value="three_times_daily">Three Times Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="as_needed">As Needed</option>
+                </select>
+            </div>
+            <div class="row">
+                <input id="timing" placeholder="Times comma-separated (e.g., 08:00,20:00 or as_needed)" />
+            </div>
+            <div class="row actions">
+                <button onclick="submitManual()">➕ Add Manually</button>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="stats-grid" id="statsGrid">
+            <!-- Stats will be loaded here -->
+        </div>
+        
+        <!-- Prescriptions List -->
+        <div id="prescriptionsList">
+            <!-- Prescriptions will be loaded here -->
+        </div>
+        
+        <div class="row actions">
+            <button onclick="loadPrescriptions()">🔄 Refresh</button>
+            <button onclick="window.location.href='/'">🏠 Home</button>
+        </div>
+    </div>
+
+    <script>
+        let userIdEl, uploadArea, fileInput, loading, messagesEl, prescriptionsListEl, statsGridEl;
+        
+        // Initialize elements when DOM is ready
+        function initializeElements() {
+            userIdEl = document.getElementById('userId');
+            uploadArea = document.getElementById('uploadArea');
+            fileInput = document.getElementById('fileInput');
+            loading = document.getElementById('loading');
+            messagesEl = document.getElementById('messages');
+            prescriptionsListEl = document.getElementById('prescriptionsList');
+            statsGridEl = document.getElementById('statsGrid');
+            
+            // Ensure userId has a default value
+            if (userIdEl && !userIdEl.value) {
+                userIdEl.value = 'alice';
+            }
+        }
+        
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeElements);
+        } else {
+            initializeElements();
+        }
+
+        // File upload handling - wait for DOM
+        function setupFileUploadHandlers() {
+            if (!uploadArea || !fileInput) return;
+            
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+        }
+        
+        // Setup handlers when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setupFileUploadHandlers);
+        } else {
+            setTimeout(setupFileUploadHandlers, 100);
+        }
+
+        async function handleFileUpload(file) {
+            if (!file.type.startsWith('image/')) {
+                showMessage('Please select an image file (JPG, PNG)', 'error');
+                return;
+            }
+            
+            if (file.size > 10 * 1024 * 1024) {
+                showMessage('File size too large. Maximum size is 10MB.', 'error');
+                return;
+            }
+            
+            // Get user ID
+            const userId = (userIdEl && userIdEl.value && userIdEl.value.trim()) || 'alice';
+            if (!userId) {
+                showMessage('User ID is required. Please enter a user ID.', 'error');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            showLoading(true);
+            
+            try {
+                const response = await fetch(`/api/prescriptions/upload/${userId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showMessage('Prescription processed successfully!', 'success');
+                    displayPrescriptionResult(result);
+                    loadPrescriptions(); // Refresh the list
+                    loadStats(); // Refresh stats
+                } else {
+                    showMessage(`Error: ${result.detail || 'Failed to process prescription'}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`Upload failed: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+                fileInput.value = ''; // Reset file input
+            }
+        }
+
+        function scrollToManual() {
+            const el = document.getElementById('manualEntry');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function submitManual() {
+            // Ensure elements are initialized
+            if (!userIdEl) {
+                userIdEl = document.getElementById('userId');
+            }
+            
+            // Validate user_id first - get it multiple ways to be safe
+            let userId = '';
+            if (userIdEl) {
+                userId = userIdEl.value ? userIdEl.value.trim() : '';
+            }
+            
+            // Fallback to default if empty
+            if (!userId) {
+                userId = 'alice';
+                if (userIdEl) {
+                    userIdEl.value = userId;
+                }
+            }
+            
+            if (!userId || userId.length === 0) {
+                showMessage('User ID is required. Please enter a user ID.', 'error');
+                return;
+            }
+            
+            // Get medicine value
+            const medicineEl = document.getElementById('medicine');
+            const medicine = medicineEl ? medicineEl.value.trim() : '';
+            
+            if (!medicine || medicine.length === 0) {
+                showMessage('Medicine name is required', 'error');
+                return;
+            }
+            
+            const payload = {
+                user_id: userId,
+                disease: (document.getElementById('disease')?.value?.trim() || null),
+                doctor_name: (document.getElementById('doctorName')?.value?.trim() || null),
+                medicine: medicine,
+                dosage: (document.getElementById('dosage')?.value?.trim() || null),
+                schedule: (document.getElementById('schedule')?.value || 'daily'),
+                timing: (document.getElementById('timing')?.value || '')
+                    .split(',')
+                    .map(s => s.trim())
+                    .filter(Boolean)
+            };
+            
+            // Ensure payload has all required fields
+            if (!payload.user_id || payload.user_id.length === 0) {
+                showMessage('User ID is required. Please enter a user ID.', 'error');
+                return;
+            }
+            
+            if (!payload.medicine || payload.medicine.length === 0) {
+                showMessage('Medicine name is required', 'error');
+                return;
+            }
+            
+            // If timing is empty but schedule is not "as_needed", set default times
+            if (!payload.timing || payload.timing.length === 0) {
+                if (payload.schedule === 'daily') {
+                    payload.timing = ['08:00'];
+                } else if (payload.schedule === 'twice_daily') {
+                    payload.timing = ['08:00', '20:00'];
+                } else if (payload.schedule === 'three_times_daily') {
+                    payload.timing = ['08:00', '14:00', '20:00'];
+                } else if (payload.schedule === 'as_needed') {
+                    payload.timing = ['as_needed'];
+                } else {
+                    payload.timing = ['08:00'];
+                }
+            }
+            
+            // Final validation and logging
+            console.log('Submitting manual prescription:', payload);
+            console.log('User ID value:', payload.user_id);
+            console.log('Medicine value:', payload.medicine);
+            
+            // Double-check that user_id is a valid string
+            if (typeof payload.user_id !== 'string' || payload.user_id.length === 0) {
+                showMessage(`Invalid User ID: "${payload.user_id}". Please enter a valid user ID.`, 'error');
+                return;
+            }
+            
+            // Ensure medicine is a valid string
+            if (typeof payload.medicine !== 'string' || payload.medicine.length === 0) {
+                showMessage('Medicine name is required and must be a valid string', 'error');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                const res = await fetch('/api/prescriptions/manual', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                console.log('Response status:', res.status, res.statusText);
+                
+                let data;
+                if (!res.ok) {
+                    // Try to parse error response
+                    try {
+                        data = await res.json();
+                    } catch (e) {
+                        throw new Error(`Server error: ${res.status} ${res.statusText}`);
+                    }
+                    
+                    // Handle FastAPI validation errors (422 status)
+                    let errorMessage = 'Failed to save manual prescription';
+                    console.log('Error response data:', data);
+                    console.log('Error response status:', res.status);
+                    
+                    if (res.status === 422) {
+                        // Pydantic validation errors (422 Unprocessable Entity)
+                        if (Array.isArray(data.detail)) {
+                            const errors = data.detail.map(err => {
+                                const field = err.loc && err.loc.length > 0 ? err.loc[err.loc.length - 1] : 'unknown';
+                                const msg = err.msg || 'validation error';
+                                const type = err.type || 'unknown';
+                                return `${field}: ${msg} (${type})`;
+                            }).join('; ');
+                            errorMessage = `Validation error: ${errors}`;
+                        } else if (typeof data.detail === 'string') {
+                            errorMessage = `Validation error: ${data.detail}`;
+                        } else {
+                            errorMessage = `Validation error: ${JSON.stringify(data.detail)}`;
+                        }
+                    } else if (data.detail) {
+                        // Single error message
+                        if (typeof data.detail === 'string') {
+                            errorMessage = data.detail;
+                        } else if (Array.isArray(data.detail)) {
+                            errorMessage = data.detail.map(d => typeof d === 'string' ? d : JSON.stringify(d)).join(', ');
+                        } else {
+                            errorMessage = JSON.stringify(data.detail);
+                        }
+                    } else if (data.message) {
+                        errorMessage = data.message;
+                    } else {
+                        errorMessage = `Failed to save: ${res.status} ${res.statusText}`;
+                    }
+                    
+                    console.error('Error message:', errorMessage);
+                    throw new Error(errorMessage);
+                }
+                
+                data = await res.json();
+                console.log('Manual prescription response:', data);
+                
+                if (data.success) {
+                    showMessage('✅ Manual prescription saved successfully! Reminders have been scheduled.', 'success');
+                    // Clear form
+                    const diseaseEl = document.getElementById('disease');
+                    const doctorEl = document.getElementById('doctorName');
+                    const medicineEl = document.getElementById('medicine');
+                    const dosageEl = document.getElementById('dosage');
+                    const scheduleEl = document.getElementById('schedule');
+                    const timingEl = document.getElementById('timing');
+                    
+                    if (diseaseEl) diseaseEl.value = '';
+                    if (doctorEl) doctorEl.value = '';
+                    if (medicineEl) medicineEl.value = '';
+                    if (dosageEl) dosageEl.value = '';
+                    if (scheduleEl) scheduleEl.value = 'daily';
+                    if (timingEl) timingEl.value = '';
+                    
+                    // Reload data
+                    loadPrescriptions();
+                    loadStats();
+                } else {
+                    const errorMsg = typeof data.detail === 'string' ? data.detail : (data.message || 'Failed to save manual entry');
+                    showMessage(errorMsg, 'error');
+                }
+            } catch (e) {
+                console.error('Manual prescription error:', e);
+                const errorMsg = e.message || 'Failed to save manual prescription. Please check all required fields.';
+                showMessage(errorMsg, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function showMessage(message, type = 'info') {
+            const messageEl = document.createElement('div');
+            messageEl.className = `${type}-message`;
+            messageEl.textContent = message;
+            messagesEl.appendChild(messageEl);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (messageEl.parentNode) {
+                    messageEl.parentNode.removeChild(messageEl);
+                }
+            }, 5000);
+        }
+
+        function showLoading(show) {
+            if (show) {
+                loading.classList.add('show');
+                uploadArea.style.opacity = '0.5';
+            } else {
+                loading.classList.remove('show');
+                uploadArea.style.opacity = '1';
+            }
+        }
+
+        function displayPrescriptionResult(result) {
+            const card = document.createElement('div');
+            card.className = 'prescription-card';
+            card.innerHTML = `
+                <div class="prescription-header">
+                    <div class="prescription-title">${result.filename}</div>
+                    <div class="confidence-badge ${getConfidenceClass(result.confidence_score)}">
+                        ${Math.round(result.confidence_score * 100)}% Confidence
+                    </div>
+                </div>
+                
+                ${result.doctor_name ? `<div><strong>Doctor:</strong> ${result.doctor_name}</div>` : ''}
+                ${result.prescription_date ? `<div><strong>Date:</strong> ${result.prescription_date}</div>` : ''}
+                
+                ${result.medications.length > 0 ? `
+                    <div class="medication-list">
+                        <h4>Extracted Medications:</h4>
+                        ${result.medications.map(med => `
+                            <div class="medication-item">
+                                <div class="medication-name">${med.name || 'Unknown Medication'}</div>
+                                <div class="medication-details">
+                                    ${med.dosage ? `Dosage: ${med.dosage}` : ''}
+                                    ${med.frequency ? ` | Frequency: ${med.frequency}` : ''}
+                                    ${med.instructions ? ` | Instructions: ${med.instructions}` : ''}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+                
+                ${result.extracted_text ? `
+                    <details>
+                        <summary>Extracted Text</summary>
+                        <div class="extracted-text">${result.extracted_text}</div>
+                    </details>
+                ` : ''}
+            `;
+            
+            messagesEl.appendChild(card);
+        }
+
+        function getConfidenceClass(score) {
+            if (score >= 0.8) return '';
+            if (score >= 0.6) return 'medium';
+            return 'low';
+        }
+
+        async function loadPrescriptions() {
+            const userId = (userIdEl && userIdEl.value && userIdEl.value.trim()) || 'alice';
+            if (!userId) {
+                console.warn('No user ID, skipping prescription load');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/prescriptions/user/${userId}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayPrescriptions(result.prescriptions);
+                } else {
+                    showMessage('Failed to load prescriptions', 'error');
+                }
+            } catch (error) {
+                showMessage(`Error loading prescriptions: ${error.message}`, 'error');
+            }
+        }
+
+        function displayPrescriptions(prescriptions) {
+            prescriptionsListEl.innerHTML = '';
+            
+            if (prescriptions.length === 0) {
+                prescriptionsListEl.innerHTML = '<div class="card"><p>No prescriptions uploaded yet.</p></div>';
+                return;
+            }
+            
+            prescriptions.forEach(prescription => {
+                const card = document.createElement('div');
+                card.className = 'prescription-card';
+                card.innerHTML = `
+                    <div class="prescription-header">
+                        <div class="prescription-title">${prescription.filename}</div>
+                        <div class="prescription-date">${new Date(prescription.created_at).toLocaleDateString()}</div>
+                    </div>
+                    
+                    <div class="confidence-badge ${getConfidenceClass(prescription.confidence_score)}">
+                        ${Math.round(prescription.confidence_score * 100)}% Confidence
+                    </div>
+                    
+                    ${prescription.doctor_name ? `<div><strong>Doctor:</strong> ${prescription.doctor_name}</div>` : ''}
+                    ${prescription.prescription_date ? `<div><strong>Date:</strong> ${prescription.prescription_date}</div>` : ''}
+                    
+                    ${prescription.medications.length > 0 ? `
+                        <div class="medication-list">
+                            <h4>Extracted Medications:</h4>
+                            ${prescription.medications.map(med => `
+                                <div class="medication-item">
+                                    <div class="medication-name">${med.name || 'Unknown Medication'}</div>
+                                    <div class="medication-details">
+                                        ${med.dosage ? `Dosage: ${med.dosage}` : ''}
+                                        ${med.frequency ? ` | Frequency: ${med.frequency}` : ''}
+                                        ${med.instructions ? ` | Instructions: ${med.instructions}` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    <div class="action-buttons">
+                        <button class="btn-secondary" onclick="viewImage('${prescription.id}')">👁️ View Image</button>
+                        <button class="btn-secondary" onclick="reprocessPrescription('${prescription.id}')">🔄 Reprocess</button>
+                        <button class="btn-danger" onclick="deletePrescription('${prescription.id}')">🗑️ Delete</button>
+                    </div>
+                `;
+                prescriptionsListEl.appendChild(card);
+            });
+        }
+
+        async function loadStats() {
+            const userId = (userIdEl && userIdEl.value && userIdEl.value.trim()) || 'alice';
+            if (!userId) {
+                console.warn('No user ID, skipping stats load');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/prescriptions/stats/${userId}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const stats = result.stats;
+                    statsGridEl.innerHTML = `
+                        <div class="stat-card">
+                            <div class="stat-number">${stats.total_prescriptions}</div>
+                            <div class="stat-label">Total Prescriptions</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${stats.processed_prescriptions}</div>
+                            <div class="stat-label">Processed</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${stats.average_confidence}%</div>
+                            <div class="stat-label">Avg Confidence</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${stats.recent_prescriptions}</div>
+                            <div class="stat-label">Recent (30 days)</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function viewImage(prescriptionId) {
+            const userId = (userIdEl && userIdEl.value && userIdEl.value.trim()) || 'alice';
+            const imageUrl = `/api/prescriptions/${prescriptionId}/image?user_id=${userId}`;
+            window.open(imageUrl, '_blank');
+        }
+
+        async function reprocessPrescription(prescriptionId) {
+            if (!confirm('Are you sure you want to reprocess this prescription?')) {
+                return;
+            }
+            
+            const userId = (userIdEl && userIdEl.value && userIdEl.value.trim()) || 'alice';
+            
+            showLoading(true);
+            
+            try {
+                const response = await fetch(`/api/prescriptions/${prescriptionId}/reprocess?user_id=${userId}`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showMessage('Prescription reprocessed successfully!', 'success');
+                    loadPrescriptions();
+                    loadStats();
+                } else {
+                    showMessage(`Error: ${result.detail || 'Failed to reprocess prescription'}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`Reprocessing failed: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function deletePrescription(prescriptionId) {
+            if (!confirm('Are you sure you want to delete this prescription? This action cannot be undone.')) {
+                return;
+            }
+            
+            const userId = (userIdEl && userIdEl.value && userIdEl.value.trim()) || 'alice';
+            
+            try {
+                showLoading(true);
+                const response = await fetch(`/api/prescriptions/${prescriptionId}?user_id=${userId}`, {
+                    method: 'DELETE'
+                });
+                
+                let result;
+                try {
+                    result = await response.json();
+                } catch (e) {
+                    throw new Error(`Server returned invalid JSON: ${response.status} ${response.statusText}`);
+                }
+                
+                if (response.ok && result.success) {
+                    showMessage('Prescription deleted successfully!', 'success');
+                    loadPrescriptions();
+                    loadStats();
+                } else {
+                    showMessage(`Error: ${result.detail || result.message || 'Failed to delete prescription'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Delete error:', error);
+                showMessage(`Deletion failed: ${error.message}`, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Load data on page load
+        function setupPage() {
+            initializeElements();
+            setupFileUploadHandlers();
+            
+            // Load initial data
+            setTimeout(() => {
+            loadPrescriptions();
+            loadStats();
+            }, 200);
+
+        // Reload when user ID changes
+            if (userIdEl) {
+        userIdEl.addEventListener('change', () => {
+            loadPrescriptions();
+            loadStats();
+        });
+                userIdEl.addEventListener('input', () => {
+                    // Also reload on input (for immediate feedback)
+                    if (userIdEl.value.trim()) {
+                        loadPrescriptions();
+                        loadStats();
+                    }
+                });
+            }
+        }
+        
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', setupPage);
+        } else {
+            setupPage();
+        }
+    </script>
+</body>
+</html>

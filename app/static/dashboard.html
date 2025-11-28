@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediAssist Real-Time ML Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.8;
+            font-size: 1.1em;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-left: 4px solid #3498db;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .card h3 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+        }
+        
+        .card h3::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #3498db;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .metric:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            font-weight: 500;
+            color: #7f8c8d;
+        }
+        
+        .metric-value {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #2c3e50;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-active { background: #27ae60; }
+        .status-inactive { background: #e74c3c; }
+        .status-warning { background: #f39c12; }
+        
+        .interaction-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #3498db;
+        }
+        
+        .interaction-text {
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .interaction-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+        
+        .distress-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .distress-critical { background: #e74c3c; color: white; }
+        .distress-high { background: #e67e22; color: white; }
+        .distress-moderate { background: #f39c12; color: white; }
+        .distress-low { background: #f1c40f; color: #2c3e50; }
+        .distress-normal { background: #27ae60; color: white; }
+        
+        .refresh-btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin: 20px auto;
+            display: block;
+        }
+        
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .loading {
+            text-align: center;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        .error {
+            color: #e74c3c;
+            background: #fdf2f2;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .success {
+            color: #27ae60;
+            background: #f0f9f0;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #27ae60;
+        }
+        
+        .auto-refresh {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            color: #2c3e50;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e74c3c 0%, #f39c12 50%, #27ae60 100%);
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="auto-refresh">
+        <span class="status-indicator status-active"></span>
+        Auto-refresh: <span id="refresh-countdown">30</span>s
+    </div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🤖 MediAssist ML Dashboard</h1>
+            <p>Real-Time Distress Detection & Continuous Learning</p>
+        </div>
+        
+        <div class="dashboard-grid">
+            <!-- Real-Time Metrics Card -->
+            <div class="card">
+                <h3>📊 Real-Time Metrics</h3>
+                <div id="realtime-metrics">
+                    <div class="loading">Loading metrics...</div>
+                </div>
+            </div>
+            
+            <!-- Model Performance Card -->
+            <div class="card">
+                <h3>🎯 Model Performance</h3>
+                <div id="model-performance">
+                    <div class="loading">Loading performance data...</div>
+                </div>
+            </div>
+            
+            <!-- Learning Status Card -->
+            <div class="card">
+                <h3>🧠 Continuous Learning</h3>
+                <div id="learning-status">
+                    <div class="loading">Loading learning status...</div>
+                </div>
+            </div>
+            
+            <!-- Recent Interactions Card -->
+            <div class="card">
+                <h3>💬 Recent Interactions</h3>
+                <div id="recent-interactions">
+                    <div class="loading">Loading interactions...</div>
+                </div>
+            </div>
+            
+            <!-- Feedback Summary Card -->
+            <div class="card">
+                <h3>👍 User Feedback</h3>
+                <div id="feedback-summary">
+                    <div class="loading">Loading feedback data...</div>
+                </div>
+            </div>
+            
+            <!-- System Status Card -->
+            <div class="card">
+                <h3>⚙️ System Status</h3>
+                <div id="system-status">
+                    <div class="loading">Loading system status...</div>
+                </div>
+            </div>
+        </div>
+        
+        <button class="refresh-btn" onclick="refreshAllData()">🔄 Refresh All Data</button>
+    </div>
+
+    <script>
+        let refreshInterval;
+        let countdownInterval;
+        let countdown = 30;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshAllData();
+            startAutoRefresh();
+        });
+
+        function startAutoRefresh() {
+            refreshInterval = setInterval(refreshAllData, 30000); // 30 seconds
+            countdownInterval = setInterval(updateCountdown, 1000);
+        }
+
+        function updateCountdown() {
+            countdown--;
+            document.getElementById('refresh-countdown').textContent = countdown;
+            if (countdown <= 0) {
+                countdown = 30;
+            }
+        }
+
+        async function refreshAllData() {
+            await Promise.all([
+                loadRealtimeMetrics(),
+                loadModelPerformance(),
+                loadLearningStatus(),
+                loadRecentInteractions(),
+                loadFeedbackSummary(),
+                loadSystemStatus()
+            ]);
+            countdown = 30;
+        }
+
+        async function loadRealtimeMetrics() {
+            try {
+                const response = await fetch('/api/agents/realtime/metrics');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const metrics = data.metrics;
+                    document.getElementById('realtime-metrics').innerHTML = `
+                        <div class="metric">
+                            <span class="metric-label">Total Interactions</span>
+                            <span class="metric-value">${metrics.total_interactions}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">High Distress Count</span>
+                            <span class="metric-value">${metrics.high_distress_count}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Critical Distress Count</span>
+                            <span class="metric-value">${metrics.critical_distress_count}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Avg Confidence</span>
+                            <span class="metric-value">${(metrics.avg_confidence * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Data Collection</span>
+                            <span class="metric-value">
+                                <span class="status-indicator ${metrics.is_collecting ? 'status-active' : 'status-inactive'}"></span>
+                                ${metrics.is_collecting ? 'Active' : 'Inactive'}
+                            </span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Buffer Size</span>
+                            <span class="metric-value">${metrics.buffer_size}</span>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('realtime-metrics').innerHTML = 
+                        `<div class="error">Error loading metrics: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('realtime-metrics').innerHTML = 
+                    `<div class="error">Failed to load metrics: ${error.message}</div>`;
+            }
+        }
+
+        async function loadModelPerformance() {
+            try {
+                const response = await fetch('/api/agents/ml/performance');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const perf = data.performance;
+                    document.getElementById('model-performance').innerHTML = `
+                        <div class="metric">
+                            <span class="metric-label">Accuracy</span>
+                            <span class="metric-value">${(perf.accuracy * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Precision</span>
+                            <span class="metric-value">${(perf.precision * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Recall</span>
+                            <span class="metric-value">${(perf.recall * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">F1 Score</span>
+                            <span class="metric-value">${(perf.f1_score * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Last Trained</span>
+                            <span class="metric-value">${new Date(perf.last_trained).toLocaleString()}</span>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('model-performance').innerHTML = 
+                        `<div class="error">Error loading performance: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('model-performance').innerHTML = 
+                    `<div class="error">Failed to load performance: ${error.message}</div>`;
+            }
+        }
+
+        async function loadLearningStatus() {
+            try {
+                const response = await fetch('/api/agents/realtime/learning-status');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const status = data.status;
+                    document.getElementById('learning-status').innerHTML = `
+                        <div class="metric">
+                            <span class="metric-label">Last Retrain</span>
+                            <span class="metric-value">${new Date(status.last_retrain).toLocaleString()}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Next Retrain Due</span>
+                            <span class="metric-value">${new Date(status.next_retrain_due).toLocaleString()}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Recent Training Samples</span>
+                            <span class="metric-value">${status.recent_training_samples}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Min Samples for Retrain</span>
+                            <span class="metric-value">${status.min_samples_for_retrain}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Should Retrain</span>
+                            <span class="metric-value">
+                                <span class="status-indicator ${status.should_retrain ? 'status-warning' : 'status-active'}"></span>
+                                ${status.should_retrain ? 'Yes' : 'No'}
+                            </span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Retrain Interval</span>
+                            <span class="metric-value">${status.retrain_interval_hours}h</span>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('learning-status').innerHTML = 
+                        `<div class="error">Error loading learning status: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('learning-status').innerHTML = 
+                    `<div class="error">Failed to load learning status: ${error.message}</div>`;
+            }
+        }
+
+        async function loadRecentInteractions() {
+            try {
+                const response = await fetch('/api/agents/realtime/interactions?limit=5');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const interactions = data.interactions;
+                    if (interactions.length === 0) {
+                        document.getElementById('recent-interactions').innerHTML = 
+                            `<div class="loading">No recent interactions</div>`;
+                    } else {
+                        document.getElementById('recent-interactions').innerHTML = interactions.map(interaction => `
+                            <div class="interaction-item">
+                                <div class="interaction-text">"${interaction.text}"</div>
+                                <div class="interaction-meta">
+                                    <span class="distress-badge distress-${interaction.distress_level.toLowerCase()}">
+                                        ${interaction.distress_level}
+                                    </span>
+                                    <span>Confidence: ${(interaction.confidence * 100).toFixed(1)}%</span>
+                                </div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width: ${interaction.confidence * 100}%"></div>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                } else {
+                    document.getElementById('recent-interactions').innerHTML = 
+                        `<div class="error">Error loading interactions: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('recent-interactions').innerHTML = 
+                    `<div class="error">Failed to load interactions: ${error.message}</div>`;
+            }
+        }
+
+        async function loadFeedbackSummary() {
+            try {
+                const response = await fetch('/api/agents/realtime/feedback-summary?days=7');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const summary = data.summary;
+                    document.getElementById('feedback-summary').innerHTML = `
+                        <div class="metric">
+                            <span class="metric-label">Total Feedback</span>
+                            <span class="metric-value">${summary.total_feedback}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Accuracy</span>
+                            <span class="metric-value">${summary.accuracy_percentage.toFixed(1)}%</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Correct Predictions</span>
+                            <span class="metric-value">${summary.correct_predictions}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Incorrect Predictions</span>
+                            <span class="metric-value">${summary.incorrect_predictions}</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Avg Feedback Score</span>
+                            <span class="metric-value">${(summary.avg_accuracy * 100).toFixed(1)}%</span>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('feedback-summary').innerHTML = 
+                        `<div class="error">Error loading feedback: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('feedback-summary').innerHTML = 
+                    `<div class="error">Failed to load feedback: ${error.message}</div>`;
+            }
+        }
+
+        async function loadSystemStatus() {
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                
+                document.getElementById('system-status').innerHTML = `
+                    <div class="metric">
+                        <span class="metric-label">API Status</span>
+                        <span class="metric-value">
+                            <span class="status-indicator status-active"></span>
+                            ${data.status === 'ok' ? 'Healthy' : 'Unhealthy'}
+                        </span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">ML Model</span>
+                        <span class="metric-value">
+                            <span class="status-indicator status-active"></span>
+                            Loaded
+                        </span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Database</span>
+                        <span class="metric-value">
+                            <span class="status-indicator status-active"></span>
+                            Connected
+                        </span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Real-time Collection</span>
+                        <span class="metric-value">
+                            <span class="status-indicator status-active"></span>
+                            Active
+                        </span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Last Update</span>
+                        <span class="metric-value">${new Date().toLocaleTimeString()}</span>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('system-status').innerHTML = 
+                    `<div class="error">Failed to load system status: ${error.message}</div>`;
+            }
+        }
+
+        // Manual refresh function
+        function refreshAllData() {
+            refreshAllData();
+        }
+    </script>
+</body>
+</html>
